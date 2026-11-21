@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { passwordStrength } from "@/lib/auth-errors";
-import { PasswordStrengthHint } from "./PasswordStrengthHint";
+import { SignupPasswordField } from "./SignupPasswordField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ChevronLeft, ChevronRight, User, MapPin, Mail } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { PhoneInput, isValidCongoPhone } from "./PhoneInput";
-import { AuthMethodToggle } from "./AuthMethodToggle";
 import { NeighborhoodInput } from "@/components/NeighborhoodInput";
 
 interface CustomerData {
@@ -15,26 +14,25 @@ interface CustomerData {
   email: string;
   phone: string;
   password: string;
-  confirmPassword: string;
   city: string;
   district: string;
   addressComplement: string;
 }
 
 interface CustomerSignupFormProps {
-  onSubmit: (data: CustomerData) => void;
-  onBack: () => void;
+  onSubmit: (data: CustomerData) => void | Promise<void>;
+  onBack: () => void | Promise<void>;
 }
 
 export function CustomerSignupForm({ onSubmit, onBack }: CustomerSignupFormProps) {
   const [step, setStep] = useState(1);
-  const [authMethod, setAuthMethod] = useState<"email" | "phone">("phone");
+  const authMethod = "phone" as string;
+  const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState<CustomerData>({
     fullName: "",
     email: "",
     phone: "",
     password: "",
-    confirmPassword: "",
     city: "",
     district: "",
     addressComplement: "",
@@ -59,9 +57,7 @@ export function CustomerSignupForm({ onSubmit, onBack }: CustomerSignupFormProps
     }
     
     if (!passwordStrength(formData.password).ok) newErrors.password = passwordStrength(formData.password).label || "Mot de passe requis";
-    if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = "Les mots de passe ne correspondent pas";
-    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -77,9 +73,12 @@ export function CustomerSignupForm({ onSubmit, onBack }: CustomerSignupFormProps
     if (step === 1 && validateStep1()) setStep(2);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (validateStep2()) onSubmit(formData);
+    if (step === 1) { handleNext(); return; }
+    if (submitting || !validateStep2()) return;
+    setSubmitting(true);
+    try { await onSubmit(formData); } finally { setSubmitting(false); }
   };
 
   return (
@@ -93,6 +92,7 @@ export function CustomerSignupForm({ onSubmit, onBack }: CustomerSignupFormProps
       <Progress value={step * 50} className="h-2" />
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        <fieldset disabled={submitting} className="space-y-4">
         {step === 1 && (
           <div className="space-y-4">
             <div className="space-y-2">
@@ -107,64 +107,14 @@ export function CustomerSignupForm({ onSubmit, onBack }: CustomerSignupFormProps
               {errors.fullName && <p className="text-sm text-destructive">{errors.fullName}</p>}
             </div>
 
-            <div className="space-y-3">
-              <Label>Méthode de connexion *</Label>
-              <AuthMethodToggle method={authMethod} onMethodChange={setAuthMethod} />
-              
-              {authMethod === "email" ? (
-                <div className="space-y-2">
-                  <div className="relative">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      type="email"
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      placeholder="votre@email.com"
-                      className="h-12 rounded-xl pl-12"
-                    />
-                  </div>
-                  {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
-                </div>
-              ) : (
-                <PhoneInput
-                  phone={formData.phone}
-                  onPhoneChange={(phone) => setFormData({ ...formData, phone })}
-                  error={errors.phone}
-                />
-              )}
-            </div>
+            <PhoneInput phone={formData.phone} onPhoneChange={(phone) => setFormData({ ...formData, phone })} error={errors.phone} />
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Mot de passe *</Label>
-              <Input 
-                id="password" 
-                type="password" 
-                value={formData.password} 
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })} 
-                placeholder="8 caractères, lettres et chiffres" 
-                className="h-12 rounded-xl" 
-              />
-              <PasswordStrengthHint password={formData.password} />
-              {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword">Confirmer le mot de passe *</Label>
-              <Input 
-                id="confirmPassword" 
-                type="password" 
-                value={formData.confirmPassword} 
-                onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })} 
-                placeholder="Retapez votre mot de passe" 
-                className="h-12 rounded-xl" 
-              />
-              {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword}</p>}
-            </div>
+            <SignupPasswordField value={formData.password} onChange={(password) => { setFormData({ ...formData, password }); setErrors((prev) => ({ ...prev, password: undefined })); }} error={errors.password} />
 
             <Button 
               type="button" 
               onClick={handleNext} 
-              className="w-full h-12 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600"
+              className="w-full h-12 rounded-xl"
             >
               Suivant <ChevronRight className="w-4 h-4 ml-2" />
             </Button>
@@ -195,12 +145,13 @@ export function CustomerSignupForm({ onSubmit, onBack }: CustomerSignupFormProps
               <Button type="button" variant="outline" onClick={() => setStep(1)} className="flex-1 h-12 rounded-xl">
                 <ChevronLeft className="w-4 h-4 mr-2" /> Retour
               </Button>
-              <Button type="submit" className="flex-1 h-12 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600">
+              <Button type="submit" className="flex-1 h-12 rounded-xl">
                 Créer mon compte 🎉
               </Button>
             </div>
           </div>
         )}
+        </fieldset>
       </form>
       <Button variant="ghost" onClick={onBack} className="w-full text-muted-foreground">
         <ChevronLeft className="w-4 h-4 mr-2" /> Retour à la connexion

@@ -50,7 +50,7 @@ const statusConfig: Record<OrderStatus, { label: string; color: string; icon: an
   cancelled: { label: "Annulée", color: "bg-red-100 text-red-800", icon: X },
 };
 
-export const OrdersTab = () => {
+export const OrdersTab = ({ canOperate = true }: { canOperate?: boolean }) => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,7 +64,7 @@ export const OrdersTab = () => {
   }>({ open: false, orderId: '', newStatus: null, action: '' });
 
   // Check if restaurant has GPS configured
-  const hasGPS = restaurant?.latitude && restaurant?.longitude;
+  const hasGPS = restaurant?.latitude != null && restaurant?.longitude != null;
 
   const fetchOrders = useCallback(async (showRefresh = false) => {
     try {
@@ -133,6 +133,7 @@ export const OrdersTab = () => {
   }, [fetchOrders]);
 
   const handleStatusUpdate = async () => {
+    if (!canOperate) { toast.error("Votre restaurant est en attente d’activation."); return; }
     const { orderId, newStatus } = confirmDialog;
     if (!newStatus) return;
     
@@ -158,6 +159,7 @@ export const OrdersTab = () => {
   };
 
   const openConfirmDialog = (orderId: string, newStatus: OrderStatus, action: string) => {
+    if (!canOperate) { toast.error("Votre restaurant est en attente d’activation."); return; }
     // Block order acceptance if GPS not configured
     if (!hasGPS && newStatus === 'accepted') {
       toast.error("Configurez d'abord la position GPS de votre restaurant dans l'onglet Profil pour pouvoir accepter des commandes.");
@@ -284,7 +286,7 @@ export const OrdersTab = () => {
                               size="sm"
                               className="h-8 rounded-xl text-xs"
                               onClick={() => openConfirmDialog(order.id, 'cancelled', 'Refuser cette commande')}
-                              disabled={isLoading}
+                              disabled={isLoading || !canOperate}
                             >
                               Refuser
                             </Button>
@@ -294,7 +296,7 @@ export const OrdersTab = () => {
                               size="sm"
                               className="h-8 rounded-xl text-xs"
                               onClick={() => openConfirmDialog(order.id, nextStatus.next, nextStatus.label)}
-                              disabled={isLoading || (!hasGPS && nextStatus.next === 'accepted')}
+                              disabled={isLoading || !canOperate || (!hasGPS && nextStatus.next === 'accepted')}
                               title={!hasGPS && nextStatus.next === 'accepted' ? "Configurez le GPS d'abord" : ""}
                             >
                               {isLoading ? <ButtonLoader /> : nextStatus.label}

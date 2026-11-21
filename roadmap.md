@@ -1,5 +1,10 @@
 # Final Kalimero polish
 
+## Simplified onboarding
+- [ ] Simplify password and signup fields across customer, restaurant and driver accounts.
+- [ ] Allow pending partners to prepare their profiles without accepting orders before approval.
+- [ ] Verify signup, login and pending-partner flows; record remaining blockers.
+
 ## Nyole payments
 - [x] Confirm Nyole API account eligibility and collection ownership: existing API account; Kalimero collects centrally.
 - [x] Restaurant payment settings: delivery, Mobile Money or both; full payment or percentage/fixed deposits (not yet verified through the UI).

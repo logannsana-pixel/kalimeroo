@@ -1,14 +1,12 @@
 import { useState } from "react";
 import { passwordStrength } from "@/lib/auth-errors";
-import { PasswordStrengthHint } from "./PasswordStrengthHint";
+import { SignupPasswordField } from "./SignupPasswordField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ChevronLeft, Bike, Car, Mail, MapPin } from "lucide-react";
 import { PhoneInput, isValidCongoPhone } from "./PhoneInput";
-import { AuthMethodToggle } from "./AuthMethodToggle";
-import { NeighborhoodInput } from "@/components/NeighborhoodInput";
 
 interface DeliverySignupFormProps {
   onSubmit: (data: {
@@ -20,18 +18,18 @@ interface DeliverySignupFormProps {
     city: string;
     vehicleType: string;
     licenseNumber?: string;
-  }) => void;
-  onBack: () => void;
+  }) => void | Promise<void>;
+  onBack: () => void | Promise<void>;
 }
 
 export function DeliverySignupForm({ onSubmit, onBack }: DeliverySignupFormProps) {
-  const [authMethod, setAuthMethod] = useState<"email" | "phone">("phone");
+  const authMethod = "phone" as string;
+  const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
     phone: "",
     password: "",
-    confirmPassword: "",
     district: "",
     city: "",
     vehicleType: "",
@@ -40,7 +38,7 @@ export function DeliverySignupForm({ onSubmit, onBack }: DeliverySignupFormProps
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
     const newErrors: Record<string, string> = {};
@@ -58,17 +56,16 @@ export function DeliverySignupForm({ onSubmit, onBack }: DeliverySignupFormProps
       }
     }
     
-    if (!formData.district.trim()) newErrors.district = "Le quartier est requis";
     if (!formData.vehicleType) newErrors.vehicleType = "Le type de véhicule est requis";
     if (!passwordStrength(formData.password).ok) newErrors.password = passwordStrength(formData.password).label || "Mot de passe requis";
-    if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = "Les mots de passe ne correspondent pas";
-    }
+
     
     setErrors(newErrors);
     
     if (Object.keys(newErrors).length === 0) {
-      onSubmit(formData);
+      if (submitting) return;
+      setSubmitting(true);
+      try { await onSubmit(formData); } finally { setSubmitting(false); }
     }
   };
 
@@ -80,6 +77,7 @@ export function DeliverySignupForm({ onSubmit, onBack }: DeliverySignupFormProps
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        <fieldset disabled={submitting} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="fullName">Nom complet *</Label>
           <Input
@@ -92,40 +90,9 @@ export function DeliverySignupForm({ onSubmit, onBack }: DeliverySignupFormProps
           {errors.fullName && <p className="text-sm text-destructive">{errors.fullName}</p>}
         </div>
 
-        <div className="space-y-3">
-          <Label>Méthode de connexion *</Label>
-          <AuthMethodToggle method={authMethod} onMethodChange={setAuthMethod} />
-          
-          {authMethod === "email" ? (
-            <div className="space-y-2">
-              <div className="relative">
-                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  placeholder="votre@email.com"
-                  className="h-12 rounded-xl pl-12"
-                />
-              </div>
-              {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
-            </div>
-          ) : (
-            <PhoneInput
-              phone={formData.phone}
-              onPhoneChange={(phone) => setFormData({ ...formData, phone })}
-              error={errors.phone}
-            />
-          )}
-        </div>
+        <PhoneInput phone={formData.phone} onPhoneChange={(phone) => setFormData({ ...formData, phone })} error={errors.phone} />
 
-        <NeighborhoodInput
-          value={formData.district}
-          onChange={(value) => setFormData({ ...formData, district: value })}
-          error={errors.district}
-          label="Quartier"
-          required
-        />
+
 
         <div className="space-y-2">
           <Label>Type de véhicule *</Label>
@@ -160,39 +127,15 @@ export function DeliverySignupForm({ onSubmit, onBack }: DeliverySignupFormProps
           {errors.vehicleType && <p className="text-sm text-destructive">{errors.vehicleType}</p>}
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="password">Mot de passe *</Label>
-          <Input
-            id="password"
-            type="password"
-            value={formData.password}
-            onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-            placeholder="8 caractères, lettres et chiffres"
-            className="h-12 rounded-xl"
-          />
-          <PasswordStrengthHint password={formData.password} />
-              {errors.password && <p className="text-sm text-destructive">{errors.password}</p>}
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="confirmPassword">Confirmer le mot de passe *</Label>
-          <Input
-            id="confirmPassword"
-            type="password"
-            value={formData.confirmPassword}
-            onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-            placeholder="Retapez votre mot de passe"
-            className="h-12 rounded-xl"
-          />
-          {errors.confirmPassword && <p className="text-sm text-destructive">{errors.confirmPassword}</p>}
-        </div>
+        <SignupPasswordField value={formData.password} onChange={(password) => { setFormData({ ...formData, password }); setErrors((prev) => ({ ...prev, password: "" })); }} error={errors.password} />
 
         <Button
           type="submit"
-          className="w-full h-12 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600"
+          className="w-full h-12 rounded-xl"
         >
           Devenir livreur 🚀
         </Button>
+        </fieldset>
       </form>
 
       <Button variant="ghost" onClick={onBack} className="w-full text-muted-foreground">

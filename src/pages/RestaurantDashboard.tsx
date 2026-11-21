@@ -19,7 +19,8 @@ import { RestaurantPaymentsTab } from "@/components/restaurant/RestaurantPayment
 import { RestaurantFeedbackTab } from "@/components/restaurant/RestaurantFeedbackTab";
 import { RestaurantMarketingTab } from "@/components/restaurant/RestaurantMarketingTab";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
-import { ValidationLockScreen } from "@/components/validation/ValidationLockScreen";
+import { PartnerActivationNotice } from "@/components/validation/PartnerActivationNotice";
+import { canOperatePartner } from "@/lib/partner-access";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 interface RestaurantData {
@@ -76,17 +77,6 @@ export default function RestaurantDashboard() {
     }
   }, [user]);
 
-  const handleRequestRevalidation = async () => {
-    if (!restaurant) return;
-    
-    // Clear rejection notes to mark as pending again
-    await supabase
-      .from("restaurants")
-      .update({ validation_notes: null })
-      .eq("id", restaurant.id);
-    
-    setRestaurant(prev => prev ? { ...prev, validation_notes: null } : null);
-  };
 
   if (loading) {
     return (
@@ -111,20 +101,6 @@ export default function RestaurantDashboard() {
     );
   }
 
-  // Show lock screen if not validated
-  if (restaurant && !restaurant.is_validated) {
-    return (
-      <ValidationLockScreen
-        type="restaurant"
-        isValidated={restaurant.is_validated}
-        validationNotes={restaurant.validation_notes}
-        onLogout={signOut}
-        onRequestRevalidation={handleRequestRevalidation}
-        entityName={restaurant.name}
-      />
-    );
-  }
-
   const renderContent = () => {
     if (!restaurant) return null;
     
@@ -132,7 +108,7 @@ export default function RestaurantDashboard() {
       case 'overview':
         return <RestaurantOverview restaurantId={restaurant.id} />;
       case 'orders':
-        return <OrdersTab />;
+        return <OrdersTab canOperate={canOperatePartner(restaurant.is_validated)} />;
       case 'menu':
         return <MenuTab />;
       case 'bundles':
@@ -178,6 +154,7 @@ export default function RestaurantDashboard() {
             onLogout={signOut}
           />
           <main className="p-4 md:p-6">
+            {!canOperatePartner(restaurant.is_validated) && <PartnerActivationNotice type="restaurant" notes={restaurant.validation_notes} />}
             {renderContent()}
           </main>
         </SidebarInset>

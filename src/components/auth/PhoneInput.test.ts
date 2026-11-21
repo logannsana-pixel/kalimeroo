@@ -11,7 +11,7 @@ describe("phone validation", () => {
   it("keeps foreign number", () => expect(normalizeCongoPhone("+33 6 12 34 56 78")).toBe("+33612345678"));
 });
 describe("password strength", () => {
-  it("rejects under 8 chars", () => expect(passwordStrength("abc12").ok).toBe(false));
-  it("rejects letters only", () => expect(passwordStrength("abcdefgh").ok).toBe(false));
-  it("accepts letters+digits", () => expect(passwordStrength("abcdef12").ok).toBe(true));
+  it("rejects fewer than 6 characters", () => expect(passwordStrength("12345").ok).toBe(false));
+  it("accepts a 6-digit PIN", () => expect(passwordStrength("123456").ok).toBe(true));
+  it("accepts 6 letters without numbers", () => expect(passwordStrength("bonjour").ok).toBe(true));
 });

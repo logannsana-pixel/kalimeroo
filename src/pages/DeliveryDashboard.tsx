@@ -15,7 +15,8 @@ import { DriverCashHandlingTab } from "@/components/driver/DriverCashHandlingTab
 import { DriverActiveOrder } from "@/components/driver/DriverActiveOrder";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { OrderCardSkeleton } from "@/components/ui/skeleton-card";
-import { ValidationLockScreen } from "@/components/validation/ValidationLockScreen";
+import { PartnerActivationNotice } from "@/components/validation/PartnerActivationNotice";
+import { canOperatePartner } from "@/lib/partner-access";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 
 type OrderStatus = Database["public"]["Enums"]["order_status"];
@@ -116,6 +117,11 @@ export default function DeliveryDashboard() {
 
   const fetchOrders = useCallback(async (showRefresh = false) => {
     if (!user) return;
+    if (!canOperatePartner(driverProfile.is_validated)) {
+      setOrders([]);
+      setLoading(false);
+      return;
+    }
     try {
       if (showRefresh) setRefreshing(true);
 
@@ -172,7 +178,7 @@ export default function DeliveryDashboard() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [user]);
+  }, [user, driverProfile.is_validated]);
 
   useEffect(() => {
     fetchOrders();
@@ -191,6 +197,7 @@ export default function DeliveryDashboard() {
   }, [fetchOrders]);
 
   const handleAction = async () => {
+    if (!canOperatePartner(driverProfile.is_validated)) { toast.error("Votre profil est en attente d’activation."); return; }
     const { orderId, action } = confirmDialog;
     setActionLoading(orderId);
     setConfirmDialog({ ...confirmDialog, open: false });
@@ -240,6 +247,7 @@ export default function DeliveryDashboard() {
 
   const toggleAvailability = async () => {
     if (!user) return;
+    if (!canOperatePartner(driverProfile.is_validated)) { toast.error("Votre profil est en attente d’activation."); return; }
     const newStatus = !driverProfile.is_available;
     const { error } = await supabase
       .from('profiles')
@@ -253,6 +261,7 @@ export default function DeliveryDashboard() {
   };
 
   const openConfirmDialog = (orderId: string, action: 'accept' | 'pickup' | 'complete') => {
+    if (!canOperatePartner(driverProfile.is_validated)) { toast.error("Votre profil est en attente d’activation."); return; }
     setConfirmDialog({ open: true, orderId, action });
   };
 
@@ -268,16 +277,6 @@ export default function DeliveryDashboard() {
   const activeOrders = orders.filter(o => ['pickup_accepted', 'picked_up', 'delivering'].includes(o.status));
   const completedOrders = orders.filter(o => o.status === 'delivered');
 
-  const handleRequestRevalidation = async () => {
-    if (!user) return;
-    
-    await supabase
-      .from("profiles")
-      .update({ validation_notes: null })
-      .eq("id", user.id);
-    
-    setDriverProfile(prev => ({ ...prev, validation_notes: null }));
-  };
 
   // Show loading while checking profile
   if (profileLoading) {
@@ -288,22 +287,8 @@ export default function DeliveryDashboard() {
     );
   }
 
-  // Show lock screen if not validated
-  if (!driverProfile.is_validated) {
-    return (
-      <ValidationLockScreen
-        type="driver"
-        isValidated={driverProfile.is_validated}
-        validationNotes={driverProfile.validation_notes}
-        onLogout={signOut}
-        onRequestRevalidation={handleRequestRevalidation}
-        entityName={driverProfile.full_name || "Livreur"}
-      />
-    );
-  }
-
   // Show active order full-screen view
-  if (activeOrderView) {
+  if (activeOrderView && canOperatePartner(driverProfile.is_validated)) {
     return (
       <>
         <DriverActiveOrder
@@ -382,7 +367,7 @@ export default function DeliveryDashboard() {
     <div className="min-h-screen bg-background flex flex-col">
       <DriverHeader 
         driverName={driverProfile.full_name || "Livreur"} 
-        isOnline={driverProfile.is_available} 
+        isOnline={driverProfile.is_available && canOperatePartner(driverProfile.is_validated)} 
         onToggleOnline={toggleAvailability}
         onLogout={signOut}
         onRefresh={() => fetchOrders(true)}
@@ -391,6 +376,7 @@ export default function DeliveryDashboard() {
       />
       
       <main className="flex-1 overflow-auto">
+        {!canOperatePartner(driverProfile.is_validated) && <div className="px-4 pt-4"><PartnerActivationNotice type="driver" notes={driverProfile.validation_notes} /></div>}
         {renderContent()}
       </main>
 

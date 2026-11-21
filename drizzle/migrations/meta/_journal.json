@@ -29,6 +29,13 @@
       "when": 1795174952544,
       "tag": "0003_harden_balances_promo_points_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795277288672,
+      "tag": "0004_partner_preparation_access",
+      "breakpoints": true
     }
   ]
 }
