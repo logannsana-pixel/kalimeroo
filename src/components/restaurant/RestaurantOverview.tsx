@@ -1,3 +1,4 @@
+import { fetchOrderContacts } from "@/lib/order-contacts";
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -59,10 +60,7 @@ export function RestaurantOverview({ restaurantId }: RestaurantOverviewProps) {
         const userIds = [...new Set(recentOrdersData.map(o => o.user_id).filter(Boolean))];
         let profilesMap = new Map<string, any>();
         if (userIds.length > 0) {
-          const { data: profiles } = await supabase
-            .from('profiles')
-            .select('id, full_name')
-            .in('id', userIds);
+          const { data: profiles } = await fetchOrderContacts(userIds);
           profilesMap = new Map((profiles || []).map(p => [p.id, p]));
         }
         

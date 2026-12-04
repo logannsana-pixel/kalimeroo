@@ -1,3 +1,4 @@
+import { fetchOrderContacts } from "@/lib/order-contacts";
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -90,21 +91,13 @@ export const OrdersTab = ({ canOperate = true }: { canOperate?: boolean }) => {
 
       if (error) throw error;
 
-      const ordersWithProfiles = await Promise.all(
-        (ordersData || []).map(async (order) => {
-          const { data: profileData } = await supabase
-            .from('profiles')
-            .select('full_name')
-            .eq('id', order.user_id)
-            .single();
-
-          return {
-            ...order,
-            user_id: order.user_id,
-            profiles: profileData
-          };
-        })
-      );
+      const { data: contacts } = await fetchOrderContacts((ordersData || []).map((o) => o.user_id));
+      const contactMap = new Map(contacts.map((c) => [c.id, c]));
+      const ordersWithProfiles = (ordersData || []).map((order) => ({
+        ...order,
+        user_id: order.user_id,
+        profiles: { full_name: contactMap.get(order.user_id)?.full_name ?? null },
+      }));
 
       setOrders(ordersWithProfiles);
     } catch (error) {

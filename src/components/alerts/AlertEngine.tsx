@@ -1,3 +1,4 @@
+import { fetchOrderContacts } from "@/lib/order-contacts";
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -183,11 +184,8 @@ export function AlertEngine() {
         },
         async (payload) => {
           // Get sender name
-          const { data: sender } = await supabase
-            .from('profiles')
-            .select('full_name')
-            .eq('id', payload.new.sender_id)
-            .single();
+          const { data: senders } = await fetchOrderContacts([payload.new.sender_id]);
+          const sender = senders[0];
 
           alertService.newMessage(
             userRole as UserRole,

@@ -44,21 +44,12 @@ export const ReviewsList = ({ restaurantId }: ReviewsListProps) => {
 
       if (error) throw error;
 
-      // Fetch profiles separately
-      const reviewsWithProfiles = await Promise.all(
-        (data || []).map(async (review) => {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("full_name")
-            .eq("id", review.user_id)
-            .single();
-
-          return {
-            ...review,
-            profiles: profile || { full_name: null }
-          };
-        })
-      );
+      const { data: names } = await supabase.rpc("get_review_author_names", { p_restaurant_id: restaurantId });
+      const nameMap = new Map((names || []).map((n) => [n.review_id, n.author_name]));
+      const reviewsWithProfiles = (data || []).map((review) => ({
+        ...review,
+        profiles: { full_name: nameMap.get(review.id) ?? null },
+      }));
 
       setReviews(reviewsWithProfiles);
       

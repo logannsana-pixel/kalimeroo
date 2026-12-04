@@ -1,3 +1,4 @@
+import { fetchOrderContacts } from "@/lib/order-contacts";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -62,9 +63,9 @@ export const RestaurantChatTab = () => {
       const driverIds = [...new Set(orders.map(o => o.delivery_driver_id).filter(Boolean))] as string[];
 
       const [{ data: profiles }, { data: driverProfiles }] = await Promise.all([
-        supabase.from('profiles').select('id, full_name').in('id', userIds),
+        fetchOrderContacts(userIds),
         driverIds.length > 0 
-          ? supabase.from('profiles').select('id, full_name').in('id', driverIds)
+          ? fetchOrderContacts(driverIds)
           : { data: [] }
       ]);
 

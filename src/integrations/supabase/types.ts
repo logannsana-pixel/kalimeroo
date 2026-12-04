@@ -2370,6 +2370,24 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      get_order_contacts: {
+        Args: { p_ids: string[] }
+        Returns: {
+          driver_rating: number
+          full_name: string
+          id: string
+          latitude: number
+          longitude: number
+          phone: string
+        }[]
+      }
+      get_review_author_names: {
+        Args: { p_restaurant_id: string }
+        Returns: {
+          author_name: string
+          review_id: string
+        }[]
+      }
       has_blog_role: {
         Args: {
           _role: Database["public"]["Enums"]["blog_role"]

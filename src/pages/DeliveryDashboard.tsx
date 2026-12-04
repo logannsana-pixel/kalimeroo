@@ -1,3 +1,4 @@
+import { fetchOrderContacts } from "@/lib/order-contacts";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Database } from "@/integrations/supabase/types";
@@ -149,10 +150,7 @@ export default function DeliveryDashboard() {
         }
         
         if (userIds.length > 0) {
-          const { data: profilesData } = await supabase
-            .from('profiles')
-            .select('id, full_name')
-            .in('id', userIds);
+          const { data: profilesData } = await fetchOrderContacts(userIds);
           profilesMap = new Map((profilesData || []).map(p => [p.id, p]));
         }
         

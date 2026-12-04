@@ -7,12 +7,21 @@ import { Separator } from "@/components/ui/separator";
 import { ShoppingCart, Trash2, Plus, Minus, ArrowRight, Store, ChevronLeft } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LazyImage } from "@/components/LazyImage";
 
 export default function Cart() {
   const navigate = useNavigate();
   const { cartItems, loading, updateQuantity, removeFromCart, getCartTotal } = useCart();
+  const [deliveryFee, setDeliveryFee] = useState(0);
+  const cartRestaurantId = cartItems.find((i) => i.menu_items?.restaurant_id)?.menu_items?.restaurant_id;
+  useEffect(() => {
+    if (!cartRestaurantId) return;
+    supabase.from("restaurants").select("delivery_fee").eq("id", cartRestaurantId).maybeSingle()
+      .then(({ data }) => setDeliveryFee(Number(data?.delivery_fee) || 0));
+  }, [cartRestaurantId]);
 
   // Group items by restaurant (safely handling null menu_items)
   const groupedItems = cartItems.reduce(
@@ -99,7 +108,6 @@ export default function Cart() {
   }
 
   const subtotal = getCartTotal();
-  const deliveryFee = 1500; // Placeholder, will be calculated at checkout
   const total = subtotal + deliveryFee;
 
   return (

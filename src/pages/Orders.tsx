@@ -1,3 +1,4 @@
+import { fetchOrderContacts } from "@/lib/order-contacts";
 import { useEffect, useState, lazy, Suspense } from "react";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { useNavigate } from "react-router-dom";
@@ -168,10 +169,7 @@ export default function Orders() {
       if (data.length > 0) {
         const driverIds = [...new Set(data.filter(o => o.delivery_driver_id).map(o => o.delivery_driver_id!))];
         if (driverIds.length > 0) {
-          const { data: driversData } = await supabase
-            .from("profiles")
-            .select("id, full_name, phone, latitude, longitude, driver_rating")
-            .in("id", driverIds);
+          const { data: driversData } = await fetchOrderContacts(driverIds);
           
           const driversMap = new Map(driversData?.map(d => [d.id, d]) || []);
           data = data.map(order => ({
