@@ -53,24 +53,7 @@ export function DriverRatingForm({
 
       if (reviewError) throw reviewError;
 
-      // Update driver's average rating
-      const { data: reviews } = await supabase
-        .from("driver_reviews")
-        .select("rating")
-        .eq("driver_id", driverId);
-
-      if (reviews && reviews.length > 0) {
-        const avgRating = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
-        
-        await supabase
-          .from("profiles")
-          .update({ 
-            driver_rating: avgRating,
-            driver_reviews_count: reviews.length
-          })
-          .eq("id", driverId);
-      }
-
+      // Average rating is refreshed automatically by the database.
       toast.success("Merci pour votre avis !");
       onSuccess?.();
     } catch (error: any) {
