@@ -1,7 +1,7 @@
 # Final Kalimero polish
 
 ## First ad campaign
-- [ ] Agree the campaign goal, audiences, locations/languages and rough budget.
+- [ ] Complete the restaurant-recruitment brief: confirmed goal is completed restaurant partner signups; audiences, locations/languages and rough budget remain open.
 - [ ] Offer competitor, landing-page and customer-search research once the brief is complete.
 - [ ] Choose an available channel and campaign type, then prepare creative, measurement and launch readiness.
 

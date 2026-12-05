@@ -1,6 +1,9 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Phone, CheckCircle2, XCircle } from "lucide-react";
+import { isValidCongoPhone } from "@/lib/phone";
+
+export { isValidCongoPhone, normalizeCongoPhone } from "@/lib/phone";
 
 interface PhoneInputProps {
   phone: string;
@@ -8,37 +11,6 @@ interface PhoneInputProps {
   disabled?: boolean;
   error?: string;
 }
-
-/**
- * Validates if a phone number is a valid Congo number
- * Accepted formats: 04/05/06 followed by 7 digits
- */
-export const isValidCongoPhone = (phone: string): boolean => {
-  const raw = phone.trim();
-  let digits = raw.replace(/\D/g, "");
-  if (raw.startsWith("00")) digits = digits.slice(2);
-  const hasPlus = raw.startsWith("+") || raw.startsWith("00");
-  if (digits.startsWith("242") && (hasPlus || digits.length > 9)) {
-    const national = digits.slice(3);
-    return /^0?[0-9]\d{7}$/.test(national);
-  }
-  if (hasPlus) return /^[1-9]\d{6,14}$/.test(digits); // international number
-  return /^0[0-9]\d{7}$/.test(digits) || /^[1-9]\d{7}$/.test(digits);
-};
-
-/**
- * Normalizes a phone number to E.164 format (Congo by default, foreign numbers kept)
- */
-export const normalizeCongoPhone = (phone: string): string => {
-  const raw = phone.trim();
-  let digits = raw.replace(/\D/g, "");
-  if (raw.startsWith("00")) digits = digits.slice(2);
-  const hasPlus = raw.startsWith("+") || raw.startsWith("00");
-  if (hasPlus && !digits.startsWith("242")) return "+" + digits;
-  let national = digits.startsWith("242") ? digits.slice(3) : digits;
-  if (/^[1-9]\d{7}$/.test(national)) national = "0" + national;
-  return "+242" + national;
-};
 
 export const PhoneInput = ({ phone, onPhoneChange, disabled, error }: PhoneInputProps) => {
   const isValid = phone.length > 0 && isValidCongoPhone(phone);

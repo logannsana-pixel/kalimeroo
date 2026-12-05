@@ -12,6 +12,7 @@ import { useLocation } from "@/contexts/LocationContext";
 import { toast } from "sonner";
 import { VoiceNoteInput } from "@/components/voice/VoiceNoteInput";
 import { useVoiceNoteUpload } from "@/hooks/useVoiceNoteUpload";
+import { isValidCongoPhone, normalizeCongoPhone } from "@/lib/phone";
 
 export interface CheckoutData {
   phone: string;
@@ -85,8 +86,10 @@ export function CheckoutSteps({
     if (formData.orderForSomeoneElse) {
       if (!formData.recipientName?.trim()) newErrors.recipientName = "Le nom du destinataire est requis";
       if (!formData.recipientPhone?.trim()) newErrors.recipientPhone = "Le téléphone du destinataire est requis";
+      else if (!isValidCongoPhone(formData.recipientPhone)) newErrors.recipientPhone = "Ajoutez un numéro valide avec son indicatif pays";
     } else {
       if (!formData.phone.trim()) newErrors.phone = "Le téléphone est requis";
+      else if (!isValidCongoPhone(formData.phone)) newErrors.phone = "Ajoutez un numéro valide avec son indicatif pays";
     }
 
     if (formData.paymentMethod === "deposit" && formData.deliveryMode === "pickup") newErrors.paymentMethod = "Choisissez un paiement complet pour le retrait";
@@ -118,7 +121,7 @@ export function CheckoutSteps({
         city: city || undefined,
         district: district || undefined,
         addressComplement: addressComplement || undefined,
-        phone: formData.orderForSomeoneElse ? (formData.recipientPhone ?? "") : formData.phone,
+        phone: normalizeCongoPhone(formData.orderForSomeoneElse ? (formData.recipientPhone ?? "") : formData.phone),
         voiceNoteUrl,
       });
     } finally {

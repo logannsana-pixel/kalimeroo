@@ -2,6 +2,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
 import { adminClient, nyoleRequest, ProviderError, reconcilePayment } from "../_shared/nyole.ts";
+import { normalizeCongoPhone } from "../_shared/phone.ts";
 
 const Input = z.object({ action: z.enum(["start", "status"]), order_id: z.string().uuid() });
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -29,7 +30,7 @@ Deno.serve(async (req) => {
     const allowed = ["https://kalimeroo.lovable.app", "https://kalimeroo.vercel.app", "http://localhost:8080", "https://id-preview--ba44aca0-da00-438a-97f5-d6a21390cbe7.lovable.app"];
     const returnOrigin = allowed.includes(origin) ? origin : allowed[0];
     const session = await nyoleRequest("/v1/checkout/sessions", "POST", {
-      amount: payment.due_now, currency: "XAF", customer_email: user.email, customer_phone: order.phone,
+      amount: payment.due_now, currency: "XAF", customer_email: user.email, customer_phone: normalizeCongoPhone(order.phone),
       description: `Commande Kalimero ${order_id.slice(0, 8)}`, merchant_name: "Kalimero",
       success_url: `${returnOrigin}/orders?payment_order=${order_id}`,
       cancel_url: `${returnOrigin}/orders?payment_order=${order_id}`,
