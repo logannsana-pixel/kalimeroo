@@ -1,5 +1,10 @@
 # Final Kalimero polish
 
+## First ad campaign
+- [ ] Agree the campaign goal, audiences, locations/languages and rough budget.
+- [ ] Offer competitor, landing-page and customer-search research once the brief is complete.
+- [ ] Choose an available channel and campaign type, then prepare creative, measurement and launch readiness.
+
 ## Simplified onboarding
 - [ ] Simplify password and signup fields across customer, restaurant and driver accounts.
 - [ ] Allow pending partners to prepare their profiles without accepting orders before approval.
