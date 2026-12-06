@@ -57,6 +57,13 @@
       "when": 1796417159869,
       "tag": "0007_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796586094760,
+      "tag": "0008_order_push_notifications",
+      "breakpoints": true
     }
   ]
 }
