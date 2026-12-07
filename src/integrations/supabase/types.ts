@@ -720,6 +720,145 @@ export type Database = {
           },
         ]
       }
+      group_cart_items: {
+        Row: {
+          created_at: string
+          group_cart_id: string
+          id: string
+          menu_item_id: string
+          quantity: number
+          selected_options: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          group_cart_id: string
+          id?: string
+          menu_item_id: string
+          quantity: number
+          selected_options?: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          group_cart_id?: string
+          id?: string
+          menu_item_id?: string
+          quantity?: number
+          selected_options?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_cart_items_group_cart_id_fkey"
+            columns: ["group_cart_id"]
+            isOneToOne: false
+            referencedRelation: "group_carts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_cart_items_group_cart_id_user_id_fkey"
+            columns: ["group_cart_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "group_cart_members"
+            referencedColumns: ["group_cart_id", "user_id"]
+          },
+          {
+            foreignKeyName: "group_cart_items_menu_item_id_fkey"
+            columns: ["menu_item_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_cart_members: {
+        Row: {
+          display_name: string
+          group_cart_id: string
+          joined_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          display_name: string
+          group_cart_id: string
+          joined_at?: string
+          user_id: string
+        }
+        Update: {
+          display_name?: string
+          group_cart_id?: string
+          joined_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_cart_members_group_cart_id_fkey"
+            columns: ["group_cart_id"]
+            isOneToOne: false
+            referencedRelation: "group_carts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_carts: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          order_id: string | null
+          owner_id: string
+          restaurant_id: string
+          status: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          order_id?: string | null
+          owner_id: string
+          restaurant_id: string
+          status?: string
+          token?: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          order_id?: string | null
+          owner_id?: string
+          restaurant_id?: string
+          status?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_carts_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_carts_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "restaurant_orders_masked"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_carts_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       loyalty_points: {
         Row: {
           created_at: string
@@ -2399,6 +2538,20 @@ export type Database = {
         Args: { restaurant_owner_id: string }
         Returns: number
       }
+      checkout_group_cart: {
+        Args: {
+          p_address: string
+          p_method: string
+          p_notes?: string
+          p_phone: string
+          p_pickup?: boolean
+          p_promo_id?: string
+          p_request_id: string
+          p_token: string
+          p_voice_url?: string
+        }
+        Returns: string
+      }
       create_checkout_order: {
         Args: {
           p_address: string
@@ -2434,6 +2587,22 @@ export type Database = {
           author_name: string
           review_id: string
         }[]
+      }
+      group_cart: {
+        Args: {
+          p_action: string
+          p_item?: string
+          p_menu?: string
+          p_options?: Json
+          p_quantity?: number
+          p_restaurant?: string
+          p_token?: string
+        }
+        Returns: Json
+      }
+      group_cart_options: {
+        Args: { p_menu: string; p_options: Json }
+        Returns: Json
       }
       has_blog_role: {
         Args: {

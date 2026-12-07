@@ -9,8 +9,10 @@ import { PromoCodeInput } from "@/components/PromoCodeInput";
 import { GuestCheckoutModal } from "@/components/checkout/GuestCheckoutModal";
 import { AddressCaptureModal } from "@/components/AddressCaptureModal";
 import { useCart } from "@/hooks/useCart";
+import { useGroupCart } from "@/hooks/useGroupCart";
+import { groupCanCheckout, groupSubtotal } from "@/lib/group-cart";
 import { useAuth } from "@/hooks/useAuth";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { ChevronLeft, ShieldCheck, Truck, Clock } from "lucide-react";
@@ -19,7 +21,13 @@ export default function Checkout() {
   useDocumentTitle("Finaliser la commande");
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { cartItems, getCartTotal, refreshCart, loading: cartLoading } = useCart();
+  const [searchParams] = useSearchParams();
+  const groupToken = searchParams.get("group");
+  const personalCart = useCart();
+  const { refreshCart } = personalCart;
+  const { group, loading: groupLoading, error: groupError } = useGroupCart(groupToken);
+  const cartItems = groupToken ? group?.items ?? [] : personalCart.cartItems;
+  const cartLoading = groupToken ? groupLoading : personalCart.loading;
   const [settings, setSettings] = useState<CheckoutSettings>(defaultCheckoutSettings);
   const [settingsLoading, setSettingsLoading] = useState(true);
   const [settingsError, setSettingsError] = useState(false);
@@ -67,14 +75,21 @@ export default function Checkout() {
 
   const handleSubmit = async (checkoutData: CheckoutData) => {
     if (!user || !restaurantId || settingsLoading || settingsError) return;
+    if (groupToken && (!group || !groupCanCheckout(group, user.id))) {
+      toast.error("Seul l’organisateur peut commander un panier fermé");
+      return;
+    }
     try {
       const fullAddress = [checkoutData.city, checkoutData.district, checkoutData.address].filter(Boolean).join(" - ");
-      const { data: orderId, error: orderError } = await supabase.rpc("create_checkout_order", {
+      const request = {
         p_request_id: requestId, p_method: checkoutData.paymentMethod,
         p_phone: checkoutData.phone, p_address: checkoutData.deliveryMode === "pickup" ? "À emporter" : fullAddress,
         p_notes: checkoutData.notes, p_promo_id: promoCodeId || undefined,
         p_pickup: checkoutData.deliveryMode === "pickup", p_voice_url: checkoutData.voiceNoteUrl,
-      });
+      };
+      const { data: orderId, error: orderError } = groupToken
+        ? await supabase.rpc("checkout_group_cart", { ...request, p_token: groupToken })
+        : await supabase.rpc("create_checkout_order", request);
       if (orderError) throw orderError;
       if (checkoutData.paymentMethod !== "cod") {
         try {
@@ -89,17 +104,17 @@ export default function Checkout() {
     } catch (error) { console.error("Error:", error); toast.error(error instanceof Error ? error.message : "Erreur lors de la commande"); }
   };
 
-  const subtotal = getCartTotal() ?? 0;
+  const subtotal = groupToken ? groupSubtotal(cartItems as NonNullable<typeof group>["items"]) : personalCart.getCartTotal() ?? 0;
   const total = subtotal + deliveryFee - discount;
 
   return (
     <div className="min-h-screen bg-background pb-24">
       {/* Header */}
       <header className="sticky top-0 z-50 bg-background/95 backdrop-blur border-b border-border/30 px-4 py-3 flex items-center gap-3">
-        <Button variant="ghost" size="icon" aria-label="Retour au panier" onClick={() => navigate("/cart")}>
+        <Button variant="ghost" size="icon" aria-label="Retour au panier" onClick={() => navigate(groupToken ? `/group/${groupToken}` : "/cart")}>
           <ChevronLeft className="w-5 h-5" />
         </Button>
-        <span className="text-sm font-medium">Checkout</span>
+        <span className="text-sm font-medium">{groupToken ? "Finaliser la commande groupée" : "Checkout"}</span>
       </header>
 
       <AddressCaptureModal />
@@ -152,7 +167,7 @@ export default function Checkout() {
           </div>
 
           {/* Checkout Steps */}
-          {settingsError ? <p role="alert" className="text-destructive">Impossible de charger les moyens de paiement. Réessayez plus tard.</p> : cartItems.length === 0 ? <p>{cartLoading ? "Chargement du panier…" : "Votre panier est vide"}</p> : settingsLoading ? <p>Chargement des moyens de paiement…</p> : <CheckoutSteps cartItems={cartItems} subtotal={subtotal} deliveryFee={deliveryFee} discount={discount} total={total} settings={settings} onSubmit={handleSubmit} />}
+          {groupToken && (groupError || (!groupLoading && (!group || !groupCanCheckout(group, user.id)))) ? <p role="alert" className="text-destructive">{groupError || "Ce panier doit être fermé et validé par son organisateur."}</p> : settingsError ? <p role="alert" className="text-destructive">Impossible de charger les moyens de paiement. Réessayez plus tard.</p> : cartItems.length === 0 ? <p>{cartLoading ? "Chargement du panier…" : "Votre panier est vide"}</p> : settingsLoading ? <p>Chargement des moyens de paiement…</p> : <CheckoutSteps cartItems={cartItems} subtotal={subtotal} deliveryFee={deliveryFee} discount={discount} total={total} settings={settings} onSubmit={handleSubmit} />}
         </main>
       ) : (
         <div className="text-center py-12"><p className="text-sm text-muted-foreground">Connectez-vous pour continuer</p></div>

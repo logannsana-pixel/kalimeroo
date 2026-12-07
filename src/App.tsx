@@ -23,6 +23,7 @@ const Welcome = lazy(() => import("./pages/Welcome"));
 const Restaurants = lazy(() => import("./pages/Restaurants"));
 const RestaurantDetail = lazy(() => import("./pages/RestaurantDetail"));
 const Cart = lazy(() => import("./pages/Cart"));
+const GroupCart = lazy(() => import("./pages/GroupCart"));
 const Checkout = lazy(() => import("./pages/Checkout"));
 const Orders = lazy(() => import("./pages/Orders"));
 const Profile = lazy(() => import("./pages/Profile"));
@@ -94,6 +95,7 @@ const App = () => (
                       
                       <Route path="/restaurants" element={<Restaurants />} />
                       <Route path="/restaurant/:id" element={<RestaurantDetail />} />
+                      <Route path="/group/:token" element={<GroupCart />} />
                       <Route path="/enable-alerts" element={<EnableAlerts />} />
                       <Route path="/dev/alerts" element={<AlertPlayground />} />
                       <Route path="/help" element={<Help />} />

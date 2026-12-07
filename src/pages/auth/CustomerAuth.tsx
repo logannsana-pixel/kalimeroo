@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { authErrorMessage } from "@/lib/auth-errors";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { safeGroupReturn } from "@/lib/group-cart";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { User, ArrowLeft, Mail, Loader2 } from "lucide-react";
@@ -17,6 +18,8 @@ const phoneToEmail = (phone: string): string => {
 
 const CustomerAuth = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const returnTo = safeGroupReturn(searchParams.get("returnTo"));
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [isLoading, setIsLoading] = useState(false);
   const [authMethod, setAuthMethod] = useState<"email" | "phone">("phone");
@@ -27,10 +30,10 @@ const CustomerAuth = () => {
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (session) {
         const { data: roleData } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id).single();
-        if (roleData?.role === "customer") navigate("/");
+        if (roleData?.role === "customer") navigate(returnTo);
       }
     });
-  }, []);
+  }, [navigate, returnTo]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,7 +62,7 @@ const CustomerAuth = () => {
         return;
       }
       toast.success("Bienvenue !");
-      navigate("/");
+      navigate(returnTo);
     } catch {
       setLoginError("Erreur");
     } finally {
@@ -95,7 +98,7 @@ const CustomerAuth = () => {
         return;
       }
       toast.success("Compte créé !");
-      navigate("/");
+      navigate(returnTo);
     } catch {
       toast.error("Erreur");
     } finally {

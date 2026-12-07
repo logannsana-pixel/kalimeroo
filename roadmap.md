@@ -1,5 +1,10 @@
 # Final Kalimero polish
 
+## Commande groupée
+- [ ] Créer des paniers partagés sécurisés, accessibles par lien WhatsApp.
+- [ ] Ajouter les participants, le choix des plats et la validation par l’organisateur avec paiement unique.
+- [ ] Tester deux participants, les restrictions d’accès et la commande finale.
+
 ## First ad campaign
 - [ ] Complete the restaurant-recruitment brief: confirmed goal is completed restaurant partner signups; audiences, locations/languages and rough budget remain open.
 - [ ] Offer competitor, landing-page and customer-search research once the brief is complete.

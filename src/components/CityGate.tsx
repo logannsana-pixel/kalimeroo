@@ -20,6 +20,7 @@ const PUBLIC_ROUTES = [
   "/partner-terms",
   "/about",
   "/blog",
+  "/group",
   "/fr",
   "/en",
   "/admin-dashboard",

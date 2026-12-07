@@ -6,7 +6,9 @@ import { Footer } from "@/components/Footer";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Clock, ThumbsUp, Bike, Search, ArrowLeft, RotateCcw } from "lucide-react";
+import { Clock, ThumbsUp, Bike, Search, ArrowLeft, RotateCcw, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { groupAction } from "@/services/groupCart";
 import { useCart } from "@/hooks/useCart";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -54,6 +56,7 @@ export default function RestaurantDetail() {
   const [deliveryMode, setDeliveryMode] = useState<'delivery' | 'takeaway'>('delivery');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [creatingGroup, setCreatingGroup] = useState(false);
   useDocumentTitle(restaurant?.name || "Restaurant", undefined, "Commander sur Kalimero");
 
   useEffect(() => {
@@ -113,6 +116,20 @@ export default function RestaurantDetail() {
 
   const handleQuickAdd = async (itemId: string) => {
     await handleAddToCart(itemId, 1);
+  };
+
+  const createGroup = async () => {
+    if (!id || creatingGroup) return;
+    if (!user) {
+      navigate(`/auth/customer?returnTo=${encodeURIComponent(`/restaurant/${id}`)}`);
+      return;
+    }
+    setCreatingGroup(true);
+    try {
+      const group = await groupAction({ p_action: "create", p_restaurant: id });
+      navigate(`/group/${group.token}`);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Impossible de créer le groupe"); }
+    finally { setCreatingGroup(false); }
   };
 
   // Filter menu items by search and category
@@ -235,6 +252,9 @@ export default function RestaurantDetail() {
 
       {/* Search Bar */}
       <div className="px-4 mt-3">
+        <Button variant="outline" className="w-full mb-3" disabled={creatingGroup} onClick={() => void createGroup()}>
+          <Users className="h-4 w-4 mr-2" />{creatingGroup ? "Création du groupe…" : "Commander à plusieurs"}
+        </Button>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input

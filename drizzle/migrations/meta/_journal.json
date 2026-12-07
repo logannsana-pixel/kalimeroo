@@ -64,6 +64,13 @@
       "when": 1796586094760,
       "tag": "0008_order_push_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796632603379,
+      "tag": "0009_shared_group_carts",
+      "breakpoints": true
     }
   ]
 }
