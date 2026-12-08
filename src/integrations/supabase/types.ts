@@ -1390,6 +1390,43 @@ export type Database = {
           },
         ]
       }
+      order_delivery_codes: {
+        Row: {
+          attempts: number
+          code: string
+          created_at: string
+          order_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          code?: string
+          created_at?: string
+          order_id: string
+        }
+        Update: {
+          attempts?: number
+          code?: string
+          created_at?: string
+          order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_delivery_codes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_delivery_codes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "restaurant_orders_masked"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           created_at: string
@@ -1504,6 +1541,7 @@ export type Database = {
       orders: {
         Row: {
           created_at: string
+          customer_unreachable_at: string | null
           delivery_address: string
           delivery_driver_id: string | null
           delivery_fee: number
@@ -1511,6 +1549,7 @@ export type Database = {
           id: string
           notes: string | null
           phone: string
+          prep_delay_minutes: number
           promo_code_id: string | null
           restaurant_id: string
           status: Database["public"]["Enums"]["order_status"]
@@ -1523,6 +1562,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          customer_unreachable_at?: string | null
           delivery_address: string
           delivery_driver_id?: string | null
           delivery_fee: number
@@ -1530,6 +1570,7 @@ export type Database = {
           id?: string
           notes?: string | null
           phone: string
+          prep_delay_minutes?: number
           promo_code_id?: string | null
           restaurant_id: string
           status?: Database["public"]["Enums"]["order_status"]
@@ -1541,6 +1582,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          customer_unreachable_at?: string | null
           delivery_address?: string
           delivery_driver_id?: string | null
           delivery_fee?: number
@@ -1548,6 +1590,7 @@ export type Database = {
           id?: string
           notes?: string | null
           phone?: string
+          prep_delay_minutes?: number
           promo_code_id?: string | null
           restaurant_id?: string
           status?: Database["public"]["Enums"]["order_status"]
@@ -2525,6 +2568,10 @@ export type Database = {
       }
     }
     Functions: {
+      add_prep_delay: {
+        Args: { p_minutes: number; p_order: string }
+        Returns: undefined
+      }
       auto_publish_scheduled_articles: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -2552,6 +2599,10 @@ export type Database = {
         }
         Returns: string
       }
+      complete_delivery: {
+        Args: { p_code: string; p_order: string }
+        Returns: boolean
+      }
       create_checkout_order: {
         Args: {
           p_address: string
@@ -2564,6 +2615,13 @@ export type Database = {
           p_voice_url?: string
         }
         Returns: string
+      }
+      driver_cash_status: {
+        Args: { p_driver?: string }
+        Returns: {
+          cash_cap: number
+          cash_in_hand: number
+        }[]
       }
       earn_points: { Args: { p_order_id: string }; Returns: number }
       generate_referral_code: {
@@ -2617,6 +2675,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      mark_customer_unreachable: {
+        Args: { p_order: string }
+        Returns: undefined
       }
       record_neighborhood: { Args: { p_name: string }; Returns: undefined }
       request_affiliate_withdrawal: {

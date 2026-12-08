@@ -25,6 +25,7 @@ import { useLocation as useLocationContext } from "@/contexts/LocationContext";
 import { OrderPaymentSummary } from "@/components/checkout/OrderPaymentSummary";
 import { invokePayment } from "@/services/checkoutPayments";
 import { toast } from "sonner";
+import { OrderRelationsPanel } from "@/components/orders/OrderRelationsPanel";
 
 // Lazy load map component for performance
 const OrderTrackingMap = lazy(() => import("@/components/tracking/OrderTrackingMap"));
@@ -334,6 +335,7 @@ export default function Orders() {
                 {isExpanded && (
                   <CardContent className="pt-0 space-y-4 border-t mx-4 pb-4">
                     <OrderPaymentSummary orderId={order.id} customer cancelled={order.status === "cancelled"} />
+                    {user && <OrderRelationsPanel orderId={order.id} userId={user.id} status={order.status} prepDelay={(order as any).prep_delay_minutes} unreachableAt={(order as any).customer_unreachable_at} />}
                     <div className="pt-4">
                       <h4 className="font-semibold mb-2 text-sm">Articles</h4>
                       <div className="space-y-1">

@@ -71,6 +71,20 @@
       "when": 1796632603379,
       "tag": "0009_shared_group_carts",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796718025509,
+      "tag": "0010_order_relationship_safeguards",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796718037566,
+      "tag": "0011_complete_delivery_returns_result",
+      "breakpoints": true
     }
   ]
 }

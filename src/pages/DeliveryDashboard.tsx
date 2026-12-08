@@ -1,3 +1,5 @@
+import { DeliveryCodeDialog } from "@/components/delivery/DeliveryCodeDialog";
+import { DriverCashBanner } from "@/components/delivery/DriverCashBanner";
 import { fetchOrderContacts } from "@/lib/order-contacts";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -66,6 +68,7 @@ export default function DeliveryDashboard() {
     validation_notes: null
   });
   const [activeOrderView, setActiveOrderView] = useState<DriverOrder | null>(null);
+  const [codeOrderId, setCodeOrderId] = useState<string | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<{
     open: boolean;
     orderId: string;
@@ -231,13 +234,13 @@ export default function DeliveryDashboard() {
         .update(updateData)
         .eq('id', orderId);
 
-      if (error) throw error;
+      if (error) throw new Error(error.message);
       toast.success(successMessage);
       if (action === 'complete') setActiveOrderView(null);
       fetchOrders();
     } catch (error) {
       console.error('Error:', error);
-      toast.error("Une erreur est survenue");
+      toast.error(error instanceof Error && error.message ? error.message : "Une erreur est survenue");
     } finally {
       setActionLoading(null);
     }
@@ -260,6 +263,7 @@ export default function DeliveryDashboard() {
 
   const openConfirmDialog = (orderId: string, action: 'accept' | 'pickup' | 'complete') => {
     if (!canOperatePartner(driverProfile.is_validated)) { toast.error("Votre profil est en attente d’activation."); return; }
+    if (action === 'complete') { setCodeOrderId(orderId); return; }
     setConfirmDialog({ open: true, orderId, action });
   };
 
@@ -304,6 +308,11 @@ export default function DeliveryDashboard() {
           onConfirm={handleAction}
           loading={!!actionLoading}
         />
+        <DeliveryCodeDialog
+          orderId={codeOrderId}
+          onOpenChange={(o) => { if (!o) setCodeOrderId(null); }}
+          onDone={() => { setCodeOrderId(null); setActiveOrderView(null); fetchOrders(); }}
+        />
       </>
     );
   }
@@ -331,6 +340,8 @@ export default function DeliveryDashboard() {
     switch (activeTab) {
       case 'home':
         return (
+          <div className="space-y-4">
+          <div className="px-4 pt-4"><DriverCashBanner /></div>
           <DriverHomeTab
             availableOrders={availableOrders}
             activeOrders={activeOrders}
@@ -338,6 +349,7 @@ export default function DeliveryDashboard() {
             onViewActive={setActiveOrderView}
             actionLoading={actionLoading}
           />
+          </div>
         );
       case 'orders':
         return <DriverOrdersTab orders={completedOrders} />;
@@ -379,6 +391,12 @@ export default function DeliveryDashboard() {
       </main>
 
       <DriverBottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+
+      <DeliveryCodeDialog
+        orderId={codeOrderId}
+        onOpenChange={(o) => { if (!o) setCodeOrderId(null); }}
+        onDone={() => { setCodeOrderId(null); fetchOrders(); }}
+      />
 
       <ConfirmDialog
         open={confirmDialog.open}

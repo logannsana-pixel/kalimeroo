@@ -151,6 +151,13 @@ export const OrdersTab = ({ canOperate = true }: { canOperate?: boolean }) => {
     }
   };
 
+  const addDelay = async (orderId: string, minutes: number) => {
+    if (!canOperate) { toast.error("Votre restaurant est en attente d’activation."); return; }
+    const { error } = await supabase.rpc("add_prep_delay", { p_order: orderId, p_minutes: minutes });
+    if (error) toast.error(error.message);
+    else { toast.success(`Client prévenu : +${minutes} min`); fetchOrders(); }
+  };
+
   const openConfirmDialog = (orderId: string, newStatus: OrderStatus, action: string) => {
     if (!canOperate) { toast.error("Votre restaurant est en attente d’activation."); return; }
     // Block order acceptance if GPS not configured
@@ -264,6 +271,15 @@ export const OrdersTab = ({ canOperate = true }: { canOperate?: boolean }) => {
                           duration={30}
                           showDelete={false}
                         />
+                      )}
+                      {order.status !== 'pending' && (
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="text-muted-foreground">Retard en cuisine :</span>
+                          {[10, 15].map((m) => (
+                            <Button key={m} variant="outline" size="sm" className="h-7 rounded-xl text-xs" disabled={!canOperate} onClick={() => addDelay(order.id, m)}>+{m} min</Button>
+                          ))}
+                          {(order as any).prep_delay_minutes > 0 && <span className="text-amber-600">déjà +{(order as any).prep_delay_minutes} min</span>}
+                        </div>
                       )}
                       <div className="flex items-center justify-between pt-2 border-t border-border/30">
                         <span className="font-bold text-primary">{order.total.toFixed(0)} FCFA</span>
